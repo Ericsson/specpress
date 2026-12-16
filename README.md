@@ -165,6 +165,12 @@ The markdown-to-HTML/DOCX conversion goes beyond regular markdown rendering. The
 - A paragraph that begins with "**EXAMPLE**" is interpreted as an example and associated with CSS class ".example" and DOCX style EX.
 - A paragraph that begins with the word "**Editor's Note**" is interpreted as an editor's note and associated with a special CSS class (".editors-note") which is rendered in red font and indented accordingly.
 - **Hyperlinks** in markdown are exported as clickable hyperlinks in both HTML and DOCX (with the Hyperlink character style: blue, underlined).
+- **Cross references** to headings, figures and tables, also in other files: a link whose fragment is the target's number *as written in the target file* is resolved to the actual number. With the link text `x`, the text is replaced by the number:
+  - `[x](03%20Diagrams.md#x.x.1)` → `4.3.1` (heading `### x.x.1 …` in that file)
+  - `[x](03%20Diagrams.md#Figure-x.x.1-2)` → `Figure 4.3.1-2` (second figure below heading `x.x.1`)
+  - `[x](#Table-x.x-1)` → `Table 4.1-1` (same file); any other link text is kept.
+
+  For figures and tables, the fragment uses the number of the *enclosing heading* (`x.x.1`) plus the running number, because a caption placeholder like `x.x.x-1` is not unique within a file; it must not contain spaces (`#Figure-…`, not `#Figure …`). In HTML, numbered headings and captions get anchors (`id="sec_4_3_1"`, `fig_4_3_1_2`, `tab_4_1_1`) and references link to them; in DOCX they get bookmarks of the same names and references become internal hyperlinks. Unresolvable references are shown as `E.R.R.O.R` and reported by the link check.
 - **Superscript** `^text^` and **subscript** `~text~` (e.g. `10^-3^`, `H~2~O`) are rendered in HTML and exported as superscript/subscript runs in DOCX, also in headings and JsonTable cells. As in pandoc, the text must not contain unescaped spaces (`x^a\ b^`). Strikethrough `~~text~~` is exported to DOCX as well. Inside code spans and equations, `^` and `~` keep their usual meaning.
 - **Straight quotation marks only**: curly (typographic) quotes such as “ ” ‘ ’ „ in the text are replaced by `"` and `'` in HTML and DOCX, as 3GPP specifications use the basic variants only. Straight quotes are no longer turned into curly ones in the HTML output. Code spans and code blocks are left unchanged.
 - Specpress auto-generates a **specification front page** based on data provided in a JSON data file, which should be stored in the specification repository.

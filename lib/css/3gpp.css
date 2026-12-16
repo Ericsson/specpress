@@ -383,3 +383,10 @@ pre.mscgen {
   text-decoration-skip-ink: none;
   cursor: help;
 }
+
+/* Cross reference whose target heading/figure/table could not be found */
+a.broken-ref {
+  color: #c00000;
+  text-decoration: underline wavy #c00000;
+  cursor: help;
+}
