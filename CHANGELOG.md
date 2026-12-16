@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-16
+
 ### Added
 
 - **Cross references to headings, figures and tables** — Links like `[x](03%20Diagrams.md#x.x.1)`, `[x](03%20Diagrams.md#Figure-x.x.1-2)` or `[x](#Table-x.x-1)` (fragment = target's number as written in its file; for captions the enclosing heading's number plus the running number) are resolved when rendering: the link points to the target, and a link text of `x` is replaced by the resolved number (`4.3.1`, `Figure 4.3.1-2`). Numbered headings and captions get anchors in HTML (`sec_4_3_1`, `fig_…`, `tab_…`) and bookmarks of the same names in DOCX, where references become internal hyperlinks. Targets in files that are not part of the rendered content are read from disk. Unresolvable references are rendered with `E.R.R.O.R` (red in HTML, `a.broken-ref` in `3gpp.css`). `injectSectionNumbers()` / `injectAllSectionNumbers()` accept a new `refs` collector argument; new exports `parseReferenceFragment`, `referenceAnchor`, `collectReferenceTargets`, `buildReferenceLink`.
@@ -417,7 +419,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Complete rewrite from original internal tool
 - Modular architecture with separate HTML and DOCX paths
 
-[Unreleased]: https://github.com/Ericsson/specpress/compare/v3.4.20...HEAD
+[Unreleased]: https://github.com/Ericsson/specpress/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/Ericsson/specpress/compare/v3.4.20...v3.5.0
 [3.4.20]: https://github.com/Ericsson/specpress/compare/v3.4.19...v3.4.20
 [3.4.19]: https://github.com/Ericsson/specpress/compare/v3.4.18...v3.4.19
 [3.4.18]: https://github.com/Ericsson/specpress/compare/v3.4.17...v3.4.18
