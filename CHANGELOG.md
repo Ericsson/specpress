@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Superscript and subscript** — `^text^` and `~text~` (markdown-it-sup / markdown-it-sub, pinned 2.0.0) in HTML and DOCX, including headings and JsonTable cells; DOCX also exports strikethrough `~~text~~`. Inline `$…$` math is protected from these rules in DOCX. New export `useSpecPressMarkdown(md)` applies the SpecPress syntax extensions to a markdown-it instance (used by the VS Code JsonTable editor).
+- **Straight quotation marks** — Curly quotes in text are replaced by `"` / `'` in HTML and DOCX (not in code). The HTML typographer no longer converts straight quotes into curly ones; its other replacements are unchanged.
 - **Letter suffixes in derived section numbers** — Sections inserted after the specification freeze can be numbered with a lowercase letter suffix in the folder or file name (e.g. `01a_Title.md` → `1.1a`, folder `05_Arch/02a_Topic/` → `5.2a`), and in manually written heading numbers below the derived level (e.g. `### x.x.1a`). Captions and auto-generated folder headings use the suffixed number. New exported helper `parseSegmentNumber()`.
 - **`validateSectionNumbers(text, filePath, specRoot)`** — Returns the section numbering problems of a markdown file as positioned diagnostics (line, columns, code, explanatory message, optional fix), using the same checks as the renderer. Used by the VS Code extension for editor diagnostics and quick fixes.
 - **`findSectionNumberConflicts(files, specRoot)`** — Reports sibling files/folders that derive the same section number.

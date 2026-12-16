@@ -59,6 +59,8 @@
 		"katex": "^0.19.0",
 		"markdown-it": "^14.1.1",
 		"markdown-it-emoji": "^2.0.2",
+		"markdown-it-sub": "2.0.0",
+		"markdown-it-sup": "2.0.0",
 		"markdown-it-task-lists": "^2.1.1",
 		"markdown-it-texmath": "^1.0.0",
 		"mathml2omml": "^0.5.0"
