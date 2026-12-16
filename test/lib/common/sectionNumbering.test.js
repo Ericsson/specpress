@@ -15,7 +15,7 @@ function headings(html) {
 }
 
 function captions(html, cssClass) {
-  const re = new RegExp(`<p class="${cssClass}">(.*?)</p>`, 'g')
+  const re = new RegExp(`<p class="${cssClass}"[^>]*>(.*?)</p>`, 'g')
   const results = []
   let m
   while ((m = re.exec(html)) !== null) {
@@ -507,4 +507,97 @@ describe('auto-generated folder headings', () => {
 
   // ── Summary ──
 
+})
+
+describe('letter suffixes (sections inserted after freeze)', () => {
+  const { parseSegmentNumber, extractSectionNumber, collectFiles, concatenateFiles } = require('../../../lib/common/specProcessor')
+
+  test('parseSegmentNumber: plain, suffixed, zero and non-suffix words', () => {
+    assert.deepStrictEqual(parseSegmentNumber('01_Title'), { number: '1', isZero: false, rest: 'Title' })
+    assert.deepStrictEqual(parseSegmentNumber('01a_Title'), { number: '1a', isZero: false, rest: 'Title' })
+    assert.deepStrictEqual(parseSegmentNumber('01aa Title'), { number: '1aa', isZero: false, rest: 'Title' })
+    assert.deepStrictEqual(parseSegmentNumber('02b'), { number: '2b', isZero: false, rest: '' })
+    assert.deepStrictEqual(parseSegmentNumber('00_Heading'), { number: '0', isZero: true, rest: 'Heading' })
+    // Letters not followed by a separator are part of the name, not a suffix
+    assert.deepStrictEqual(parseSegmentNumber('01abstract'), { number: '1', isZero: false, rest: 'abstract' })
+    // Uppercase letters are not a suffix
+    assert.deepStrictEqual(parseSegmentNumber('01A_Title'), { number: '1', isZero: false, rest: 'A_Title' })
+    assert.strictEqual(parseSegmentNumber('Annex'), null)
+  })
+
+  test('extractSectionNumber: suffix in file and folder names', () => {
+    assert.deepStrictEqual(extractSectionNumber('c:/spec/05_Arch/01a_Inserted.md', ROOT),
+      { sectionNumber: '5.1a', sectionHeading: 'Inserted' })
+    assert.deepStrictEqual(extractSectionNumber('c:/spec/05_Arch/02b_New/01_Child.md', ROOT),
+      { sectionNumber: '5.2b.1', sectionHeading: 'Child' })
+    assert.deepStrictEqual(extractSectionNumber('c:/spec/05_Arch/02a_New/00_Heading.md', ROOT),
+      { sectionNumber: '5.2a', sectionHeading: 'Heading' })
+  })
+
+  test('heading placeholder resolved with suffixed file number', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const html = h.renderBody('## x.x\n### x.x.1 Details', false, null, 'c:/spec/05_Arch/01a_Inserted.md')
+    const hs = headings(html)
+    assert.strictEqual(hs[0].text, '5.1a Inserted')
+    assert.strictEqual(hs[1].text, '5.1a.1 Details')
+  })
+
+  test('heading placeholder resolved with suffixed folder number', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const html = h.renderBody('### x.x.x Child', false, null, 'c:/spec/05_Arch/02a_New/01_Child.md')
+    assert.strictEqual(headings(html)[0].text, '5.2a.1 Child')
+  })
+
+  test('manually appended suffix in deeper heading levels', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const md = '## x.x Overview\n### x.x.1 First\n### x.x.1a Inserted\n### x.x.1b Another\n#### x.x.1b.1 Deep\n### x.x.2 Second'
+    const hs = headings(h.renderBody(md, false, null, 'c:/spec/05_Arch/01_Overview.md'))
+    assert.deepStrictEqual(hs.map(x => x.text), [
+      '5.1 Overview', '5.1.1 First', '5.1.1a Inserted', '5.1.1b Another', '5.1.1b.1 Deep', '5.1.2 Second'
+    ])
+  })
+
+  test('caption placeholder uses suffixed section number', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const md = '## x.x Overview\n\nTable x.x-1: My table\n\n| A | B |\n|---|---|\n| 1 | 2 |'
+    const html = h.renderBody(md, false, null, 'c:/spec/05_Arch/01a_Overview.md')
+    assert.strictEqual(captions(html, 'table-caption')[0], 'Table 5.1a-1: My table')
+  })
+
+  test('auto-generated folder headings carry the suffix', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const content = concatenateFiles(['c:/spec/05a_Extra/02b_Sub/01_A.md'], () => '### x.x.x', ROOT)
+    const hs = headings(h.renderBody(content, false))
+    assert.deepStrictEqual(hs[0], { level: 1, text: '5a Extra' })
+    assert.deepStrictEqual(hs[1], { level: 2, text: '5a.2b Sub' })
+    assert.strictEqual(hs[2].text, '5a.2b.1 A')
+  })
+
+  test('00 file inside a suffixed folder provides the folder heading', () => {
+    const h = new Md2Html({ specRootPath: ROOT })
+    const files = ['c:/spec/05_Arch/02a_New/00_Heading.md', 'c:/spec/05_Arch/02a_New/01_Child.md']
+    const content = concatenateFiles(files, (f) => f.includes('00_') ? '## x.x New section' : '### x.x.x', ROOT)
+    const hs = headings(h.renderBody(content, false))
+    assert.deepStrictEqual(hs.map(x => x.text), ['5 Arch', '5.2a New section', '5.2a.1 Child'])
+  })
+
+  test('collectFiles sorts suffixed names between their neighbours', () => {
+    const fs = require('fs')
+    const os = require('os')
+    const path = require('path')
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-suffix-'))
+    try {
+      const rels = ['01_A.md', '01a_B.md', '01aa_C.md', '01b_D.md', '02_E/00_H.md', '02_E/01_F.md', '02a_G.md', '03_I.md']
+      // Create in shuffled order so the result does not depend on creation order
+      for (const rel of [...rels].reverse()) {
+        const full = path.join(dir, rel)
+        fs.mkdirSync(path.dirname(full), { recursive: true })
+        fs.writeFileSync(full, '')
+      }
+      const got = collectFiles([dir]).map(f => path.relative(dir, f).replace(/\\/g, '/'))
+      assert.deepStrictEqual(got, rels)
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

@@ -359,3 +359,12 @@ pre.mscgen {
 .toc-h7 { padding-left: 9em; }
 .toc-h8 { padding-left: 10.5em; }
 .toc-h9 { padding-left: 12em; }
+
+/* Section numbering errors (heading/caption contains the E.R.R.O.R marker; the
+   title attribute holds the explanation, shown as tooltip) */
+[data-numbering-error] {
+  color: #c00000;
+  text-decoration: underline wavy #c00000;
+  text-decoration-skip-ink: none;
+  cursor: help;
+}
