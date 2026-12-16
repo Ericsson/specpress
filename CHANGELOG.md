@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **NOTE, Editor's Note or text between nested bullets was indented with the list in HTML** — When such a paragraph is indented to keep the following bullets nested (e.g. a NOTE between `2>` bullets), it now gets `data-list-depth="N"` and `3gpp.css` cancels the list indentation, so it is shown at body level like in DOCX (where only the bullet text gets a B1…B9 style).
+- **A NOTE/Editor's Note at column 0 between nested bullets turned the following indented bullets into a code block** — e.g. a NOTE between `3>` and `4>` bullets: by Markdown rules the paragraph ends the list and the following `      - 4>` line became an indented code block (HTML and DOCX). Such a paragraph is now indented like the following bullet before parsing (only leading spaces are added, line numbers stay the same), so the bullets stay nested and the paragraph is shown at body level.
 - **`FileResolver.listSpecFiles()` returned files folder by folder instead of in document order** — It now sorts its result like `collectFiles()`. Change tracking in the VS Code live preview builds the baseline from this list, so a context window spanning folders of different depths was concatenated in the wrong order and showed whole files as deleted and re-added.
 - **Linked JsonTables in diffs used the local JSON file for both versions** — `[JsonTable](….json)` links are now read through the render's FileResolver, so the baseline render of `diffHtml()` (change tracking, HTML DIFF export) shows the baseline version of the table and table edits are tracked.
 

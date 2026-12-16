@@ -110,6 +110,21 @@ ul {
   padding-left: 0.8em;
 }
 
+/* Paragraphs inside a bullet list item that are not the bullet text (e.g. a NOTE or
+   Editor's Note between nested bullets, marked with data-list-depth by SpecPress) are
+   shown at body level, as in DOCX. One list level indents by
+   ul padding-left + li margin-left + li padding-left = 0.8em + 0.5em + 0.2em. */
+:root { --sp-list-level-indent: 1.5em; }
+p[data-list-depth="1"] { margin-left: calc(-1 * var(--sp-list-level-indent)); }
+p[data-list-depth="2"] { margin-left: calc(-2 * var(--sp-list-level-indent)); }
+p[data-list-depth="3"] { margin-left: calc(-3 * var(--sp-list-level-indent)); }
+p[data-list-depth="4"] { margin-left: calc(-4 * var(--sp-list-level-indent)); }
+p[data-list-depth="5"] { margin-left: calc(-5 * var(--sp-list-level-indent)); }
+p[data-list-depth="6"] { margin-left: calc(-6 * var(--sp-list-level-indent)); }
+p[data-list-depth="7"] { margin-left: calc(-7 * var(--sp-list-level-indent)); }
+p[data-list-depth="8"] { margin-left: calc(-8 * var(--sp-list-level-indent)); }
+p[data-list-depth="9"] { margin-left: calc(-9 * var(--sp-list-level-indent)); }
+
 /* ul { list-style: "1>"; }
 ul ul { list-style: "2>"; }
 ul ul ul { list-style: "3>"; }

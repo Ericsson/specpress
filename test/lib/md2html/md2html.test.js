@@ -380,3 +380,59 @@ describe('front page and CR cover page inclusion', () => {
   })
 
 })
+
+// --- paragraphs interrupting a bullet list ---
+
+describe('paragraphs between nested bullets', () => {
+  const render = (md) => new Md2Html().renderBody(md, false)
+
+  test('NOTE indented to keep the following 2> bullets nested is marked for body-level display', () => {
+    const md = [
+      '- 1> for each stored version of a SIB:',
+      '',
+      '  - 2> first condition',
+      '',
+      '  NOTE: This is a note in the middle of a table.',
+      '',
+      '  - 2> second condition',
+    ].join('\n')
+    const html = render(md)
+    assert.match(html, /<p data-list-depth="1" class="note">NOTE: This is a note in the middle of a table\.<\/p>/)
+    // The bullet texts themselves are not marked
+    assert.ok(!/data-list-depth="\d"[^>]*>for each/.test(html))
+    assert.ok(!/data-list-depth="\d"[^>]*>first condition/.test(html))
+  })
+
+  test('depth counts the enclosing bullet levels; Editor\'s Notes and plain paragraphs too', () => {
+    const md = [
+      '- 1> a',
+      '',
+      '  - 2> b',
+      '',
+      '    Editor\'s Note: FFS.',
+      '',
+      '    - 3> c',
+      '',
+      '    Plain text.',
+    ].join('\n')
+    const html = render(md)
+    assert.match(html, /<p data-list-depth="2" class="editors-note">Editor's Note: FFS\.<\/p>/)
+    assert.match(html, /<p data-list-depth="2">Plain text\.<\/p>/)
+  })
+
+  test('without a blank line the NOTE is a continuation line of the bullet (Markdown rules), not marked', () => {
+    const html = render('- 1> a\n  - 2> b\n  NOTE: x\n  - 2> c')
+    assert.ok(!html.includes('data-list-depth'))
+  })
+
+  test('paragraphs in ordered lists and outside lists are not marked', () => {
+    assert.ok(!render('1. a\n\n   NOTE: x\n').includes('data-list-depth'))
+    assert.ok(!render('NOTE: x\n\n- 1> a\n').includes('data-list-depth'))
+  })
+
+  test('3gpp.css cancels one list level per depth', () => {
+    const css = require('fs').readFileSync(require.resolve('../../../lib/css/3gpp.css'), 'utf8')
+    assert.match(css, /p\[data-list-depth="1"\] \{ margin-left: calc\(-1 \* var\(--sp-list-level-indent\)\); \}/)
+    assert.match(css, /--sp-list-level-indent: 1\.5em/)
+  })
+})

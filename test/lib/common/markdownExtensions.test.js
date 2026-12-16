@@ -87,3 +87,55 @@ describe('straight quotation marks', () => {
     assert.ok(text.includes('"Quoted"') || text.includes('&quot;Quoted&quot;'), text)
   })
 })
+
+describe('paragraphs at column 0 between nested bullets', () => {
+  const { indentListInterruptions } = require('../../../lib/common/markdownExtensions')
+  const LIST = [
+    '- 1> for each stored version of a SIB:',
+    '',
+    '  - 2> if the areaScope is associated:',
+    '',
+    '    - 3> else if the first PLMN-Identity ...:',
+    '',
+    'NOTE: This is a note in the middle of a table.',
+    '',
+    '      - 4> consider the stored SIB as valid for the cell;',
+    '',
+    'Editor\'s Note: This is an editor\'s note.',
+    '',
+    '  - 2> if the areaScope is not present:',
+  ].join('\n')
+
+  test('the paragraph gets the indentation of the following bullet; line count unchanged', () => {
+    const out = indentListInterruptions(LIST).split('\n')
+    assert.strictEqual(out.length, LIST.split('\n').length)
+    assert.strictEqual(out[6], '      NOTE: This is a note in the middle of a table.')
+    assert.strictEqual(out[10], '  Editor\'s Note: This is an editor\'s note.')
+  })
+
+  test('HTML: no code block; 4> stays nested under 3>, 2> under 1>; notes at body level', () => {
+    const out = html(LIST)
+    assert.ok(!out.includes('<pre'), out)
+    assert.match(out, /<li data-bullet="3&gt;"[\s\S]*?<p data-list-depth="3" class="note">NOTE: This is a note[\s\S]*?<li data-bullet="4&gt;"/)
+    assert.match(out, /<p data-list-depth="1" class="editors-note">Editor's Note[\s\S]*?<ul>\s*<li data-bullet="2&gt;"/)
+  })
+
+  test('DOCX: the 4> bullet is a B4 paragraph, not a code block; NOTE uses NO', async () => {
+    const xml = await docxXml(LIST)
+    assert.ok(!xml.includes('w:val="PL"'), 'no PL (code) paragraphs')
+    assert.match(xml, /<w:pStyle w:val="B4"\/>[\s\S]*?consider the stored SIB/)
+    assert.match(xml, /<w:pStyle w:val="NO"\/>[\s\S]*?This is a note in the middle/)
+    assert.match(xml, /<w:pStyle w:val="B2"\/>[\s\S]*?if the areaScope is not present/)
+  })
+
+  test('unchanged: a list that restarts at level 1, indented code blocks, fenced code', () => {
+    const restart = '- 1> a\n\nNOTE: x\n\n- 1> b'
+    assert.strictEqual(indentListInterruptions(restart), restart)
+    const code = '- 1> a\n\nText:\n\n    some code\n'
+    assert.strictEqual(indentListInterruptions(code), code)
+    const fenced = '- 1> a\n\n```\nNOTE: x\n```\n\n  - 2> b'
+    assert.strictEqual(indentListInterruptions(fenced), fenced)
+    const noList = 'Paragraph\n\nNOTE: x\n\n  - 2> b'
+    assert.strictEqual(indentListInterruptions(noList), noList)
+  })
+})
