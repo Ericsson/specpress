@@ -14,7 +14,8 @@
 		"specpress-export-html": "./lib/cli/export-html.js",
 		"specpress-export-docx": "./lib/cli/export-docx.js",
 		"specpress-validate-ran4": "./lib/cli/validate-38101.js",
-		"specpress-normalize-ran4": "./lib/cli/normalize-json-file.js"
+		"specpress-normalize-ran4": "./lib/cli/normalize-json-file.js",
+		"specpress-check-links": "./lib/cli/check-links.js"
 	},
 	"main": "index.mjs",
 	"type": "module",

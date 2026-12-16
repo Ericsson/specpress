@@ -91,14 +91,25 @@ Requires Microsoft Word (Windows) or LibreOffice Writer (cross-platform) for the
 
 For full documentation, see [DOCX DIFF — CLI and CI Pipeline](documentation/DOCX-DIFF-Headless.md).
 
+### Check Linked Files
+
+Checks that all files linked from the markdown files exist, without exporting: images (`![alt](path)`, also with `{width=…}`, and HTML `<img src>`), linked JsonTables (`[JsonTable](file.json)`, which must also contain valid JSON) and other relative links (`[text](path)`). Paths are resolved relative to the linking markdown file, as in the HTML and DOCX exports. External links (`https:`, `mailto:` …), anchors (`#…`) and code are not checked.
+
+```bash
+node node_modules/specpress/lib/cli/check-links.js <specRoot or paths...> \
+  [--spec-root <dir>] [--junit <file>] [--markdown <file>] [--warn-only]
+```
+
+Prints one line per problem (`file:line:column: message`) and exits with 1 if problems were found (0 with `--warn-only`). `--junit` writes a JUnit report (shown in GitLab's "Tests" tab), `--markdown` a short summary for an MR comment (only when problems were found). The same check is available as `checkLinks()` in the library.
+
 ### CI Pipeline Integration
 
 The `ci_templates/` directory contains ready-to-use GitLab CI configurations.
 
 **Recommended: use the unified pipeline** — copy `ci_templates/.gitlab-ci.yml` to the root of your specification repository. It combines all three jobs in a single file:
 
-- **`export-docx`** — Runs on every push. Generates a DOCX DIFF (with CR cover page) if `CRxxxx.json` exists in `history/`; otherwise generates a normal DOCX export.
-- **`validate-cr`** — Runs on merge requests targeting `main` or `Rel-*` branches. Blocks the merge if CR metadata is missing, invalid, or conflicts with an existing CR number.
+- **`export-docx`** — Runs on every push. Generates a DOCX DIFF (with CR cover page) if `CRxxxx.json` exists in `history/`; otherwise generates a normal DOCX export. Before exporting, it checks the linked files; missing ones are reported in the job log, the pipeline's "Tests" tab and the MR comment of `notify-mr`, without stopping the export.
+- **`validate-cr`** — Runs on merge requests targeting `main` or `Rel-*` branches. Blocks the merge if CR metadata is missing, invalid, or conflicts with an existing CR number, or if linked files (images, JsonTables, ...) are missing.
 - **`finalize-cr`** — Runs on pushes to `main` or `Rel-*` branches. Renames `CRxxxx.json` to `CR####.json` and pushes the commit. Requires `CI_PUSH_TOKEN` to be set in CI/CD variables.
 
 Individual single-purpose templates are available in `ci_templates/individual/` for use cases where only a subset of jobs is needed (e.g. HTML export only, or DOCX DIFF only).

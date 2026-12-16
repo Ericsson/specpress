@@ -8,6 +8,9 @@
 #                  branch. Requires CI_PUSH_TOKEN to be set in CI/CD variables.
 #
 #   export       — Runs on every push to any branch, after finalize-cr.
+#                  First checks that all linked files (images, JsonTables, ...)
+#                  exist; problems are reported (job log, "Tests" tab, MR comment
+#                  of notify-mr) but do not stop the export.
 #                  On main/Rel-* branches this means it sees the renamed
 #                  CR####.json (no CRxxxx.json), so it produces a normal DOCX
 #                  and HTML export instead of a DIFF.
@@ -17,7 +20,8 @@
 #
 #   validate-cr  — Runs on merge requests targeting "main" or "Rel-*" branches.
 #                  Blocks the merge if CR metadata is missing, invalid, or
-#                  conflicts with an existing CR number.
+#                  conflicts with an existing CR number, or if linked files
+#                  (images, JsonTables, ...) are missing.
 #
 #                  If USE_MR_IID_AS_CR_NUMBER is "true" (default), the CR field
 #                  in CRxxxx.json must equal the MR IID. Since MR IIDs are
@@ -31,7 +35,8 @@
 #
 #   notify-mr    — Runs after a successful export on branch pushes. Posts a
 #                  comment with links to the HTML, DOCX and ZIP artifacts to the
-#                  branch's open merge request. Requires CI_NOTE_TOKEN
+#                  branch's open merge request, plus a warning listing missing
+#                  linked files if the export job found any. Requires CI_NOTE_TOKEN
 #                  (see the variables section below); skipped with a warning
 #                  if unset.
 #
@@ -200,6 +205,16 @@ export:
     - git clone --depth 1 --branch $SPECPRESS_REF $SPECPRESS_REPO /tmp/specpress
     - cd /tmp/specpress && npm ci --omit=dev && cd -
     - mkdir -p output
+    - |
+      # Check that all linked files (images, JsonTables, ...) exist. Problems do not
+      # stop the export, but they are reported in the job log, in the pipeline's
+      # "Tests" tab (output/link-check.xml) and in the MR comment of notify-mr
+      # (output/link-check.md, only written when problems were found).
+      echo "--- Checking linked files ---"
+      node /tmp/specpress/lib/cli/check-links.js "$SPEC_ROOT" \
+        --junit output/link-check.xml \
+        --markdown output/link-check.md \
+        --warn-only
     - COMMIT_DATE=$(git show -s --format=%ci HEAD | awk '{print $1"_"$2}' | tr ':' '-')
     - SHORT_SHA=$(git rev-parse --short HEAD)
     - BRANCH_NAME=$(echo $CI_COMMIT_REF_NAME | tr '/' '_')
@@ -289,9 +304,12 @@ export:
     paths:
       - output/export.docx
       - output/export.html
+      - output/link-check.md
     reports:
       # Hands the job ID to notify-mr so that it can build artifact URLs.
       dotenv: export.env
+      # Linked-file check results (shown in the pipeline's "Tests" tab)
+      junit: output/link-check.xml
     expire_in: 30 days
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
@@ -347,6 +365,11 @@ notify-mr:
 
       BASE="${CI_PROJECT_URL}/-/jobs/${EXPORT_JOB_ID}/artifacts"
       BODY="📄 Export for commit \`${CI_COMMIT_SHORT_SHA}\` (${CI_COMMIT_TITLE}): [HTML (download)](${BASE}/file/output/export.html) · [DOCX (download)](${BASE}/raw/output/export.docx) · [ZIP (HTML + DOCX)](${BASE}/download)"
+
+      # Missing linked files found by the export job (artifact only exists if there are any)
+      if [ -f output/link-check.md ]; then
+        BODY=$(printf '%s\n\n%s' "$BODY" "$(cat output/link-check.md)")
+      fi
 
       HTTP_CODE=$(curl --silent --output /tmp/response.json --write-out '%{http_code}' \
         --request POST \
@@ -534,6 +557,18 @@ validate-cr:
       fi
       pass "CR number not already used"
       echo "✓ ${CR_PADDED}.json does not exist on source or target branch"
+
+      # --- (h) All linked files (images, JsonTables, ...) must exist ---
+      if LINK_REPORT=$(node /tmp/specpress/lib/cli/check-links.js "$SPEC_ROOT" 2>&1); then
+        pass "Linked files exist"
+        echo "✓ All linked files exist"
+      else
+        fail "Linked files exist" "$LINK_REPORT"
+        write_junit
+        echo "ERROR: Linked files are missing — the export of this CR would be incomplete."
+        echo "$LINK_REPORT"
+        exit 1
+      fi
 
       write_junit
       echo ""
