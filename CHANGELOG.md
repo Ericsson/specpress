@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Letter suffixes in derived section numbers** — Sections inserted after the specification freeze can be numbered with a lowercase letter suffix in the folder or file name (e.g. `01a_Title.md` → `1.1a`, folder `05_Arch/02a_Topic/` → `5.2a`), and in manually written heading numbers below the derived level (e.g. `### x.x.1a`). Captions and auto-generated folder headings use the suffixed number. New exported helper `parseSegmentNumber()`.
+- **`validateSectionNumbers(text, filePath, specRoot)`** — Returns the section numbering problems of a markdown file as positioned diagnostics (line, columns, code, explanatory message, optional fix), using the same checks as the renderer. Used by the VS Code extension for editor diagnostics and quick fixes.
+- **`findSectionNumberConflicts(files, specRoot)`** — Reports sibling files/folders that derive the same section number.
+- **`suggestHeadings(text, line, filePath, specRoot)`** — Proposes headings for a new heading line: the file's own heading (level and x-placeholder from the path) or the next sibling/first sub-section of the heading above, using a letter suffix when the natural next number already exists (`x.x.1a` between `x.x.1` and `x.x.2`). Used by the VS Code extension for heading auto-completion.
+- **`suggestCaptions(text, line, filePath, specRoot)`** — Proposes figure/table captions: the x-placeholder of the nearest numbered heading above (one `x` per level) and the next running number of that caption type within its section (`Figure x.x.x-2: `), with a letter suffix when inserting between existing captions (`-1a`).
+- **Explained numbering errors in HTML** — Headings and captions marked with `E.R.R.O.R` get a `data-numbering-error` attribute and the explanation as `title` tooltip; `3gpp.css` styles them red. DOCX output is unchanged.
+- **`selectBaselineWindow()`** — Selects the baseline files corresponding to a window of current files (range-based by document order, crawling outwards to the window's first/last headings). Used by the VS Code live preview for change tracking.
+- **`omitUnchangedSections(contents, { specRoot })`** — Reduces the concatenated markdown of two or more versions to the (sub-)sections that differ between them (sections matched like in the section-aligned diff), with `<!-- OMITTED -->` markers before, between and after the kept sections and FILE markers preserved for section numbering. Headings are compared as rendered (level and resolved number), so sections that were only renumbered count as changed. `exportHtml()` exposes it as option `omitUnchangedSections` for HTML diffs and returns `keptSections`.
+
+### Changed
+
+- **Section-aligned HTML diff** — `diffHtml()` (live preview change tracking, HTML DIFF export) no longer diffs the two complete bodies word by word. Both versions are cut into sections at top-level headings and file boundaries, sections are matched by their resolved heading (number + title, with title-only and content matches for renumbered sections and a similarity fallback), and only matched, changed sections are diffed word by word. Unchanged sections are passed through unmodified (faster, source line attributes preserved); unmatched sections are shown as deleted/inserted. This removes the large false changes caused by renamed, reordered, added, removed or split files. New option `trimUnmatchedBaselineEdges` drops baseline-only sections before the first and after the last matched section, for callers whose baseline deliberately covers more than the current content. `Md2Html.renderBody()` accepts a new trailing `renderOptions` argument (`{ markSections }`).
+
+### Fixed
+
+- **`FileResolver.listSpecFiles()` returned files folder by folder instead of in document order** — It now sorts its result like `collectFiles()`. Change tracking in the VS Code live preview builds the baseline from this list, so a context window spanning folders of different depths was concatenated in the wrong order and showed whole files as deleted and re-added.
+- **Linked JsonTables in diffs used the local JSON file for both versions** — `[JsonTable](….json)` links are now read through the render's FileResolver, so the baseline render of `diffHtml()` (change tracking, HTML DIFF export) shows the baseline version of the table and table edits are tracked.
+
 ## [3.4.20] - 2026-10-23
 
 ### Added

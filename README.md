@@ -182,6 +182,28 @@ Each folder and file name starts with a number. The numbers are collected along 
 
 For example, `spec/03 Definitions/02 Abbreviations.md` derives section number `3.2`.
 
+#### Sections inserted after the freeze (letter suffixes)
+
+After the formal freeze of a specification, existing section numbers must not change. A section inserted later between two existing sections gets a lowercase letter suffix appended to the number in its folder or file name:
+
+```txt
+spec/
+  03 Definitions/
+    01 Terms.md                ← section 3.1
+    01a Symbols.md             ← section 3.1a (inserted after the freeze)
+    01b Conventions.md         ← section 3.1b
+    02 Abbreviations.md        ← section 3.2
+    02a New topic/             ← section 3.2a
+      00 New topic.md          ← section 3.2a (heading file of the folder)
+      01 Details.md            ← section 3.2a.1
+```
+
+Plain alphabetical sorting puts these in the right order: `01`, `01a`, `01aa`, `01b`, `02`. A suffix with several letters therefore sorts *between* single letters (`3.1aa` lies between `3.1a` and `3.1b`), which allows inserting further sections at any position without renumbering.
+
+The suffix must be followed by a separator (`_`, `-`, `.` or a space), so `01abstract.md` is still section `1` with the name `abstract`. Without a separator, only one or two letters are taken as a suffix (`02b`). Uppercase letters are never a suffix.
+
+Within a file, headings below the derived level can carry a suffix after their manually written number, e.g. `### x.x.1a Inserted sub-section`.
+
 #### x-placeholders in headings
 
 Inside each markdown file, headings use **x-placeholders** instead of hardcoded section numbers:
@@ -201,6 +223,8 @@ The `x` components are replaced by the derived section number at render time. Th
 - `### x.x.2 Specific` → `### 3.2.2 Specific`
 
 Headings without x-placeholders and without leading numbers are left unchanged (unnumbered headings). Headings with manually written section numbers (e.g. `## 3.2 Abbreviations`) produce an **E.R.R.O.R** marker to flag the inconsistency.
+
+All numbering problems (manual numbers, placeholder depth or heading level mismatches, a second heading at the file's level, unresolvable placeholders, wrong caption placeholders) are marked with **E.R.R.O.R** in HTML and DOCX output. In HTML, the affected heading or caption additionally gets a `data-numbering-error` attribute and the explanation as `title` tooltip (styled red by `3gpp.css`). For editors, `validateSectionNumbers(text, filePath, specRoot)` returns the same problems as positioned diagnostics with optional fixes, and `findSectionNumberConflicts(files, specRoot)` reports sibling files/folders that derive the same section number.
 
 #### x-placeholders in captions
 
